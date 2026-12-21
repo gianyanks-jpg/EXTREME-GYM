@@ -1,0 +1,16 @@
+{
+  "terminal.integrated.env.windows": {
+    "PATH": "C:\\laragon\\bin\\php\\php-8.1.10-Win32-vs16-x64;C:\\laragon\\bin\\composer;${env:PATH}"
+  },
+  "terminal.integrated.defaultProfile.windows": "Laragon PHP",
+  "terminal.integrated.profiles.windows": {
+    "Laragon PHP": {
+      "source": "PowerShell",
+      "args": [
+        "-NoExit",
+        "-Command",
+        "$env:PATH='C:\\laragon\\bin\\php\\php-8.1.10-Win32-vs16-x64;C:\\laragon\\bin\\composer;' + $env:PATH"
+      ]
+    }
+  }
+}
