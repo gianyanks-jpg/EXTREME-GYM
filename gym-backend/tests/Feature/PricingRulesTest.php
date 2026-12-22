@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
 use App\Models\Membership;
 use App\Models\MembershipPackage;
 use App\Models\User;
@@ -51,6 +52,48 @@ class PricingRulesTest extends TestCase
             'payment_method' => 'cash',
             'status' => 'paid',
         ]);
+    }
+
+    public function test_second_gym_member_scan_records_check_out(): void
+    {
+        config(['gym.gym_member_visit_fee' => 15000]);
+        $admin = $this->createUser('admin');
+        $member = $this->createUser('member');
+        $package = MembershipPackage::create([
+            'name' => 'Gym Reguler',
+            'package_type' => 'gym_only',
+            'duration_days' => 30,
+            'price' => 0,
+            'is_active' => true,
+        ]);
+        Membership::create([
+            'user_id' => $member->id,
+            'package_id' => $package->id,
+            'start_date' => today(),
+            'end_date' => today()->addDays(30),
+            'status' => 'active',
+            'qr_token' => 'checkout-member-qr',
+        ]);
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/admin/scanner/check-in', ['qr_token' => 'checkout-member-qr'])
+            ->assertOk()
+            ->assertJsonPath('status', 'checked_in');
+
+        $this->postJson('/api/admin/scanner/check-in', ['qr_token' => 'checkout-member-qr'])
+            ->assertOk()
+            ->assertJsonPath('status', 'checked_out')
+            ->assertJsonPath('message', 'Check-out berhasil.');
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $member->id,
+            'attendance_type' => 'gym',
+        ]);
+        $attendance = Attendance::query()
+            ->where('user_id', $member->id)
+            ->latest('checked_in_at')
+            ->firstOrFail();
+        $this->assertNotNull($attendance->checked_out_at);
     }
 
     public function test_walk_in_check_in_uses_the_configured_fixed_fee(): void

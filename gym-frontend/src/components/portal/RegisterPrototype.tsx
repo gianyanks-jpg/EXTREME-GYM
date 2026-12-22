@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiRequest, type ApiUser } from "@/lib/api";
 import { saveSession } from "@/lib/auth";
+import PasswordInput from "@/components/PasswordInput";
 import { inputClass, PrimaryButton, StatusBadge } from "./PortalShell";
 
 type Package = {
@@ -115,7 +116,7 @@ export default function RegisterPrototype() {
       <div className="mx-auto w-full">
         <div className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200/80 bg-[#f5f7f8]/95 px-4 py-5 backdrop-blur sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
-            <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={40} height={40} className="size-10 rounded-xl object-contain" />
+            <Image src="/images/extreme-gym-logo-transparent.png" alt="Extreme Gym" width={40} height={40} className="size-10 rounded-xl object-contain" />
             <span><span className="block text-sm font-extrabold tracking-tight text-slate-950">GYM XTRAME</span><span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Member registration</span></span>
           </Link>
           <Link href="/login" className="text-xs font-bold text-slate-500 hover:text-emerald-700">Sudah punya akun? <span className="text-emerald-700">Masuk →</span></Link>
@@ -185,8 +186,8 @@ export default function RegisterPrototype() {
               <label className="text-xs font-bold text-slate-600">Nama lengkap<input required name="name" className={`${inputClass} mt-2`} placeholder="Nama sesuai identitas" /></label>
               <label className="text-xs font-bold text-slate-600">Email<input required name="email" type="email" autoComplete="email" className={`${inputClass} mt-2`} placeholder="nama@email.com" /></label>
               <label className="text-xs font-bold text-slate-600">Nomor WhatsApp<input required name="phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} onBlur={() => setPhone(normalizePhone(phone))} className={`${inputClass} mt-2`} placeholder="08123456789" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Akan disimpan dengan format 62…</span></label>
-              <label className="text-xs font-bold text-slate-600">Password akun<input required name="password" type="password" autoComplete="new-password" minLength={8} className={`${inputClass} mt-2`} placeholder="Minimal 8 karakter" /></label>
-              <label className="text-xs font-bold text-slate-600 sm:col-span-2">Konfirmasi password<input required name="password_confirmation" type="password" autoComplete="new-password" minLength={8} className={`${inputClass} mt-2`} placeholder="Ulangi password" /></label>
+              <PasswordInput label="Password akun" required name="password" autoComplete="new-password" minLength={8} labelClassName="text-xs font-bold text-slate-600" inputClassName={inputClass} placeholder="Minimal 8 karakter" />
+              <PasswordInput label="Konfirmasi password" required name="password_confirmation" autoComplete="new-password" minLength={8} labelClassName="text-xs font-bold text-slate-600 sm:col-span-2" inputClassName={inputClass} placeholder="Ulangi password" />
             </div>
 
             <div className="mt-5 rounded-2xl border border-slate-200 p-4">

@@ -19,11 +19,13 @@ class Attendance extends Model
         'attendance_type',
         'amount',
         'checked_in_at',
+        'checked_out_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'checked_in_at' => 'datetime',
+        'checked_out_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Html5Qrcode } from "html5-qrcode";
 import { apiBlob, apiRequest } from "@/lib/api";
 import { useApiResource } from "@/lib/useApiResource";
 import { MetricCard, PageHeading, Panel, PrimaryButton, SecondaryButton, StatusBadge, inputClass } from "./PortalShell";
@@ -171,10 +172,7 @@ export function ApprovalsPage() {
   );
 }
 
-type Attendance = { id: number; guest_name: string | null; attendance_type: string; amount: string | null; checked_in_at: string; user: { name: string } | null; membership: { package: { name: string } } | null };
-type BarcodeDetectorConstructor = new (options?: { formats: string[] }) => {
-  detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>;
-};
+type Attendance = { id: number; guest_name: string | null; attendance_type: string; amount: string | null; checked_in_at: string; checked_out_at: string | null; user: { name: string } | null; membership: { package: { name: string } } | null };
 
 export function ScannerPage() {
   const [token, setToken] = useState("");
@@ -182,27 +180,28 @@ export function ScannerPage() {
   const [scanError, setScanError] = useState(false);
   const [walkInName, setWalkInName] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
   const processingRef = useRef(false);
   const attendances = useApiResource<{ attendances: Attendance[] }>("/admin/attendances");
   const pricing = useApiResource<{ fees: { walk_in_daily_fee: number; gym_member_visit_fee: number } }>("/public/packages");
 
-  function stopCamera() {
-    if (animationFrameRef.current !== null) {
-      window.cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
+  async function stopCamera() {
+    const scanner = scannerRef.current;
+    scannerRef.current = null;
+    if (scanner) {
+      try {
+        await scanner.stop();
+      } finally {
+        scanner.clear();
+      }
     }
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-    if (videoRef.current) videoRef.current.srcObject = null;
     setCameraActive(false);
   }
 
   useEffect(() => () => {
-    if (animationFrameRef.current !== null) window.cancelAnimationFrame(animationFrameRef.current);
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+    const scanner = scannerRef.current;
+    scannerRef.current = null;
+    if (scanner) void scanner.stop().finally(() => scanner.clear());
   }, []);
 
   async function checkToken(qrToken = token) {
@@ -225,12 +224,6 @@ export function ScannerPage() {
   }
 
   async function startCamera() {
-    const Detector = (window as Window & { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
-    if (!Detector) {
-      setScanError(true);
-      setScanMessage("Browser ini belum mendukung pemindaian QR kamera. Gunakan Chrome/Edge terbaru atau masukkan token QR secara manual.");
-      return;
-    }
     if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
       setScanError(true);
       setScanMessage("Kamera memerlukan akses HTTPS atau localhost dan izin kamera dari browser.");
@@ -240,43 +233,35 @@ export function ScannerPage() {
     setScanMessage("");
     setScanError(false);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-      streamRef.current = stream;
-      const video = videoRef.current;
-      if (!video) {
-        stopCamera();
-        throw new Error("Area kamera tidak tersedia.");
-      }
-      video.srcObject = stream;
-      await video.play();
-      const detector = new Detector({ formats: ["qr_code"] });
-      setCameraActive(true);
-
-      const scanFrame = async () => {
-        if (!streamRef.current) return;
-        try {
-          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            const [barcode] = await detector.detect(video);
-            const scannedToken = barcode?.rawValue.trim();
-            if (scannedToken && !processingRef.current) {
-              processingRef.current = true;
-              stopCamera();
-              setToken(scannedToken);
-              await checkToken(scannedToken);
-              processingRef.current = false;
-              return;
-            }
+      const scanner = new Html5Qrcode("qr-reader");
+      scannerRef.current = scanner;
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.777 },
+        async (decodedText) => {
+          if (processingRef.current) return;
+          processingRef.current = true;
+          try {
+            const scannedToken = decodedText.trim();
+            await stopCamera();
+            setToken(scannedToken);
+            await checkToken(scannedToken);
+          } catch (cause) {
+            setScanError(true);
+            setScanMessage(cause instanceof Error ? cause.message : "Pemindaian QR gagal.");
+          } finally {
+            processingRef.current = false;
           }
-          animationFrameRef.current = window.requestAnimationFrame(() => { void scanFrame(); });
-        } catch (cause) {
-          stopCamera();
-          setScanError(true);
-          setScanMessage(cause instanceof Error ? `Pemindaian QR gagal: ${cause.message}` : "Pemindaian QR gagal.");
-        }
-      };
-      animationFrameRef.current = window.requestAnimationFrame(() => { void scanFrame(); });
+        },
+        () => undefined,
+      );
+      setCameraActive(true);
     } catch (cause) {
-      stopCamera();
+      try {
+        await stopCamera();
+      } catch {
+        // The original camera error is more useful than a cleanup error.
+      }
       setScanError(true);
       setScanMessage(cause instanceof Error ? `Kamera tidak dapat dibuka: ${cause.message}` : "Kamera tidak dapat dibuka.");
     }
@@ -305,17 +290,17 @@ export function ScannerPage() {
       <PageHeading eyebrow="Meja depan · Admin" title="Scanner & walk-in" description={`Validasi QR member dan catat pemasukan. Gym Reguler ${money(pricing.data?.fees.gym_member_visit_fee ?? 15000)} per masuk; walk-in ${money(pricing.data?.fees.walk_in_daily_fee ?? 20000)} per kunjungan.`} action={<StatusBadge tone="green">API tersambung</StatusBadge>} />
       {scanMessage && <p role={scanError ? "alert" : "status"} className={`mb-4 rounded-xl px-4 py-3 text-xs font-semibold ${scanError ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{scanMessage}</p>}
       <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-        <Panel title="Pemindai QR member" description="Arahkan kamera ke QR pada kartu member. Pastikan akses kamera diizinkan.">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950">
-            <video ref={videoRef} className={`aspect-video w-full object-cover ${cameraActive ? "" : "hidden"}`} muted playsInline />
+        <Panel title="Pemindai QR member" description="Scan pertama untuk check-in. Scan kedua dalam 30 menit untuk check-out.">
+          <div className="relative aspect-video overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <div id="qr-reader" className={`absolute inset-0 ${cameraActive ? "" : "invisible"}`} />
             {!cameraActive && <div className="grid aspect-video place-items-center bg-slate-50"><div className="text-center"><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-100 text-xl text-emerald-700">⌗</span><p className="mt-3 text-sm font-bold text-slate-700">Kamera siap dipindai</p><p className="mt-1 text-xs text-slate-400">Scan otomatis akan memvalidasi masa aktif dan jadwal member.</p></div></div>}
           </div>
           <div className="mt-3 flex gap-2">
-            {cameraActive ? <SecondaryButton type="button" onClick={stopCamera}>Hentikan kamera</SecondaryButton> : <PrimaryButton type="button" onClick={() => void startCamera()}>Mulai scan kamera</PrimaryButton>}
+            {cameraActive ? <SecondaryButton type="button" onClick={() => void stopCamera()}>Hentikan kamera</SecondaryButton> : <PrimaryButton type="button" onClick={() => void startCamera()}>Mulai scan kamera</PrimaryButton>}
           </div>
           <form onSubmit={(event) => { event.preventDefault(); void checkToken(); }} className="mt-4 flex flex-col gap-2 sm:flex-row">
             <input required value={token} onChange={(event) => setToken(event.target.value)} className={inputClass} placeholder="Token QR member" aria-label="Token QR" />
-            <PrimaryButton type="submit" className="shrink-0">Proses check-in</PrimaryButton>
+            <PrimaryButton type="submit" className="shrink-0">Proses scan</PrimaryButton>
           </form>
         </Panel>
         <Panel title="Input tamu harian" description="Kehadiran walk-in dan transaksi dicatat bersamaan.">
@@ -329,7 +314,7 @@ export function ScannerPage() {
       <Panel title="Kehadiran hari ini" description="Log check-in dan walk-in yang tercatat di database" className="mt-5">
         {attendances.error && <p role="alert" className="mb-3 text-xs text-rose-700">{attendances.error}</p>}
         {attendances.loading ? <p className="py-6 text-center text-xs text-slate-400">Memuat kehadiran…</p> : (attendances.data?.attendances.length ?? 0) === 0 ? <p className="py-6 text-center text-xs text-slate-400">Belum ada kehadiran hari ini.</p> :
-          <div className="divide-y divide-slate-100">{attendances.data?.attendances.map((attendance) => <div key={attendance.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"><div><p className="text-xs font-bold text-slate-700">{attendance.user?.name ?? attendance.guest_name}</p><p className="mt-1 text-[10px] text-slate-400">{attendance.membership?.package.name ?? (attendance.attendance_type === "walk_in" ? `Walk-in · ${money(attendance.amount ?? 0)}` : attendance.attendance_type)}{attendance.amount && attendance.attendance_type !== "walk_in" ? ` · ${money(attendance.amount)} dibayar` : ""}</p></div><span className="text-xs font-semibold text-slate-500">{new Date(attendance.checked_in_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span></div>)}</div>}
+          <div className="divide-y divide-slate-100">{attendances.data?.attendances.map((attendance) => <div key={attendance.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"><div><p className="text-xs font-bold text-slate-700">{attendance.user?.name ?? attendance.guest_name}</p><p className="mt-1 text-[10px] text-slate-400">{attendance.membership?.package.name ?? (attendance.attendance_type === "walk_in" ? `Walk-in · ${money(attendance.amount ?? 0)}` : attendance.attendance_type)}{attendance.amount && attendance.attendance_type !== "walk_in" ? ` · ${money(attendance.amount)} dibayar` : ""}</p></div><span className="text-xs font-semibold text-slate-500">{new Date(attendance.checked_in_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}{attendance.checked_out_at ? ` · Out ${new Date(attendance.checked_out_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}` : ""}</span></div>)}</div>}
       </Panel>
     </>
   );

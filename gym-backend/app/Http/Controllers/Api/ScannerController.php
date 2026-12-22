@@ -49,13 +49,26 @@ class ScannerController extends Controller
             $lastAttendance = Attendance::query()
                 ->where('user_id', $membership->user_id)
                 ->where('checked_in_at', '>=', now()->subMinutes(30))
+                ->lockForUpdate()
                 ->latest('checked_in_at')
                 ->first();
 
             if ($lastAttendance) {
+                if ($lastAttendance->checked_out_at === null) {
+                    $checkedOutAt = now();
+                    $lastAttendance->update(['checked_out_at' => $checkedOutAt]);
+
+                    return [
+                        'status' => 'checked_out',
+                        'attendance' => $lastAttendance->fresh(),
+                        'user' => $membership->user,
+                        'checked_out_at' => $checkedOutAt,
+                    ];
+                }
+
                 return [
-                    'status' => 'duplicate',
-                    'checked_in_at' => $lastAttendance->checked_in_at->format('H:i'),
+                    'status' => 'already_checked_out',
+                    'checked_out_at' => $lastAttendance->checked_out_at->format('H:i'),
                 ];
             }
 
@@ -119,13 +132,21 @@ class ScannerController extends Controller
                 'status' => 'expired',
             ], 403),
             'inactive_account' => response()->json(['message' => 'Akses ditolak: akun member tidak aktif.'], 403),
-            'duplicate' => response()->json([
-                'message' => "Member sudah check-in pada pukul {$result['checked_in_at']}.",
-                'status' => 'duplicate',
+            'already_checked_out' => response()->json([
+                'message' => "Member sudah check-out pada pukul {$result['checked_out_at']}.",
+                'status' => 'already_checked_out',
             ], 409),
+            'checked_out' => response()->json([
+                'message' => 'Check-out berhasil.',
+                'status' => 'checked_out',
+                'attendance' => $result['attendance'],
+                'user' => $result['user'],
+                'checked_out_at' => $result['checked_out_at'],
+            ]),
             'quota_exhausted' => response()->json(['message' => 'Kuota sesi kelas sudah habis.'], 403),
             default => response()->json([
                 'message' => 'Check-in berhasil.',
+                'status' => 'checked_in',
                 'attendance' => $result['attendance'],
                 'membership' => $result['membership'],
                 'user' => $result['user'],

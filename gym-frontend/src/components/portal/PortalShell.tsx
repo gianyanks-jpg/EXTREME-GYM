@@ -59,7 +59,7 @@ export function PortalShell({ role, children }: { role: PortalRole; children: Re
     <div className="min-h-screen bg-[#f5f7f8] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-slate-200 bg-white lg:flex">
         <Link href="/" className="flex h-[84px] items-center gap-3 border-b border-slate-100 px-7">
-          <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={48} height={48} className="size-12 rounded-lg object-contain" />
+          <Image src="/images/extreme-gym-logo-transparent.png" alt="Extreme Gym" width={48} height={48} className="size-12 rounded-lg object-contain" />
           <span>
             <span className="block text-sm font-extrabold tracking-tight">GYM XTRAME</span>
             <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">{roleLabels[role]}</span>
@@ -106,7 +106,7 @@ export function PortalShell({ role, children }: { role: PortalRole; children: Re
         <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
           <div className="flex h-[68px] items-center justify-between px-4 sm:px-7">
             <Link href="/" className="flex items-center gap-2.5 lg:hidden">
-              <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={32} height={32} className="size-8 rounded-md object-contain" />
+              <Image src="/images/extreme-gym-logo-transparent.png" alt="Extreme Gym" width={32} height={32} className="size-8 rounded-md object-contain" />
               <span className="text-xs font-extrabold tracking-tight">GYM XTRAME</span>
             </Link>
             <div className="hidden text-xs font-medium text-slate-400 lg:block">{roleLabels[role]} <span className="mx-2 text-slate-300">/</span> Senin, 7 Desember 2026</div>
