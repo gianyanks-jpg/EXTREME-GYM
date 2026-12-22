@@ -75,7 +75,7 @@ export default function Home() {
       <header className="fixed inset-x-0 top-0 z-50 bg-[#17211b]/90 shadow-sm backdrop-blur-md">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
           <Link href="/" className="flex items-center gap-3 text-white">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#c4f06b] text-sm font-black text-[#17211b]">GX</span>
+            <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={40} height={40} className="size-10 rounded-xl object-contain" />
             <span>
               <span className="block text-sm font-extrabold tracking-tight">GYM XTRAME</span>
               <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-white/55">Train with purpose</span>

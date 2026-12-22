@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiRequest, type ApiUser } from "@/lib/api";
@@ -110,17 +111,17 @@ export default function RegisterPrototype() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f5f7f8] px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-7 flex items-center justify-between">
+    <main className="min-h-screen bg-[#f5f7f8]">
+      <div className="mx-auto w-full">
+        <div className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200/80 bg-[#f5f7f8]/95 px-4 py-5 backdrop-blur sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-emerald-500 text-sm font-black text-white">GX</span>
+            <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={40} height={40} className="size-10 rounded-xl object-contain" />
             <span><span className="block text-sm font-extrabold tracking-tight text-slate-950">GYM XTRAME</span><span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Member registration</span></span>
           </Link>
           <Link href="/login" className="text-xs font-bold text-slate-500 hover:text-emerald-700">Sudah punya akun? <span className="text-emerald-700">Masuk →</span></Link>
         </div>
-        <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.06)] lg:grid-cols-[0.72fr_1.28fr]">
-          <aside className="relative overflow-hidden bg-slate-950 p-7 text-white sm:p-10">
+        <div className="grid overflow-hidden border-y border-slate-200 bg-white lg:min-h-[calc(100vh-80px)] lg:grid-cols-[0.72fr_1.28fr]">
+          <aside className="relative overflow-hidden bg-slate-950 p-7 text-white sm:p-10 lg:flex lg:flex-col lg:justify-center">
             <div className="absolute -right-20 top-14 size-64 rounded-full border-[40px] border-white/[0.04]" />
             <div className="relative">
               <StatusBadge tone="green">Mulai perjalanan Anda</StatusBadge>

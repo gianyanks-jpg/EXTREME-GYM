@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import LogoutButton from "@/components/LogoutButton";
@@ -9,26 +10,26 @@ import { useApiResource } from "@/lib/useApiResource";
 
 export type PortalRole = "admin" | "coach" | "member";
 
-const navigation: Record<PortalRole, { label: string; href: string; short: string }[]> = {
+const navigation: Record<PortalRole, { label: string; href: string }[]> = {
   admin: [
-    { label: "Ringkasan", href: "/admin/dashboard", short: "01" },
-    { label: "Persetujuan", href: "/admin/approvals", short: "02" },
-    { label: "Scanner & walk-in", href: "/admin/scanner", short: "03" },
-    { label: "Paket membership", href: "/admin/packages", short: "04" },
-    { label: "Data pelatih", href: "/admin/coaches", short: "05" },
-    { label: "Data member", href: "/admin/members", short: "06" },
-    { label: "Keuangan", href: "/admin/finances", short: "07" },
+    { label: "Ringkasan", href: "/admin/dashboard" },
+    { label: "Persetujuan", href: "/admin/approvals" },
+    { label: "Scanner & walk-in", href: "/admin/scanner" },
+    { label: "Paket membership", href: "/admin/packages" },
+    { label: "Data pelatih", href: "/admin/coaches" },
+    { label: "Data member", href: "/admin/members" },
+    { label: "Keuangan", href: "/admin/finances" },
   ],
   coach: [
-    { label: "Ringkasan", href: "/coach/dashboard", short: "01" },
-    { label: "Member binaan", href: "/coach/members", short: "02" },
-    { label: "Reschedule", href: "/coach/reschedules", short: "03" },
-    { label: "Harga Pilates", href: "/coach/packages", short: "04" },
+    { label: "Ringkasan", href: "/coach/dashboard" },
+    { label: "Member binaan", href: "/coach/members" },
+    { label: "Reschedule", href: "/coach/reschedules" },
+    { label: "Harga Pilates", href: "/coach/packages" },
   ],
   member: [
-    { label: "Kartu member", href: "/member/dashboard", short: "01" },
-    { label: "Paket & upgrade", href: "/member/packages", short: "02" },
-    { label: "Jadwal latihan", href: "/member/schedules", short: "03" },
+    { label: "Kartu member", href: "/member/dashboard" },
+    { label: "Paket & upgrade", href: "/member/packages" },
+    { label: "Jadwal latihan", href: "/member/schedules" },
   ],
 };
 
@@ -37,6 +38,15 @@ const roleLabels: Record<PortalRole, string> = {
   coach: "Coach workspace",
   member: "Member workspace",
 };
+
+function ApprovalBadge({ className = "ml-auto" }: { className?: string }) {
+  const { data } = useApiResource<{ requests: unknown[] }>("/admin/approvals");
+  const count = data?.requests.length ?? 0;
+
+  if (count === 0) return null;
+
+  return <span className={`${className} rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800`}>{count}</span>;
+}
 
 export function PortalShell({ role, children }: { role: PortalRole; children: ReactNode }) {
   const pathname = usePathname();
@@ -49,7 +59,7 @@ export function PortalShell({ role, children }: { role: PortalRole; children: Re
     <div className="min-h-screen bg-[#f5f7f8] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-slate-200 bg-white lg:flex">
         <Link href="/" className="flex h-[84px] items-center gap-3 border-b border-slate-100 px-7">
-          <span className="grid size-10 place-items-center rounded-xl bg-emerald-500 text-sm font-black text-white">GX</span>
+          <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={48} height={48} className="size-12 rounded-lg object-contain" />
           <span>
             <span className="block text-sm font-extrabold tracking-tight">GYM XTRAME</span>
             <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">{roleLabels[role]}</span>
@@ -69,11 +79,8 @@ export function PortalShell({ role, children }: { role: PortalRole; children: Re
                     active ? "bg-emerald-50 text-emerald-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
-                  <span className={`grid size-7 place-items-center rounded-lg text-[10px] font-bold ${active ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-400 group-hover:text-slate-600"}`}>
-                    {item.short}
-                  </span>
                   {item.label}
-                  {item.href.endsWith("approvals") && <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800">3</span>}
+                  {item.href.endsWith("approvals") && role === "admin" && <ApprovalBadge />}
                   {item.href.endsWith("reschedules") && <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800">2</span>}
                 </Link>
               );
@@ -99,7 +106,7 @@ export function PortalShell({ role, children }: { role: PortalRole; children: Re
         <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
           <div className="flex h-[68px] items-center justify-between px-4 sm:px-7">
             <Link href="/" className="flex items-center gap-2.5 lg:hidden">
-              <span className="grid size-8 place-items-center rounded-lg bg-emerald-500 text-[10px] font-black text-white">GX</span>
+              <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={32} height={32} className="size-8 rounded-md object-contain" />
               <span className="text-xs font-extrabold tracking-tight">GYM XTRAME</span>
             </Link>
             <div className="hidden text-xs font-medium text-slate-400 lg:block">{roleLabels[role]} <span className="mx-2 text-slate-300">/</span> Senin, 7 Desember 2026</div>
@@ -108,16 +115,30 @@ export function PortalShell({ role, children }: { role: PortalRole; children: Re
               <span className="grid size-8 place-items-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-800 lg:hidden">{role.slice(0, 2).toUpperCase()}</span>
             </div>
           </div>
-          <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 lg:hidden">
-            {links.map((item) => {
-              const active = pathname === item.href;
-              return <Link key={item.href} href={item.href} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${active ? "bg-emerald-50 text-emerald-800" : "text-slate-500"}`}>{item.label}</Link>;
-            })}
-          </nav>
           {userResource.error && <p role="alert" className="border-t border-rose-100 bg-rose-50 px-4 py-2 text-[10px] text-rose-700">Nama akun gagal dimuat: {userResource.error}</p>}
         </header>
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8">{children}</main>
+        <main className="mx-auto max-w-[1440px] px-4 pb-28 pt-6 sm:px-7 sm:pb-28 sm:pt-8 lg:pb-8">{children}</main>
       </div>
+
+      <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
+        {links.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-w-[78px] flex-1 flex-col items-center justify-center gap-1 px-2 py-3 text-[10px] font-semibold transition ${
+                active ? "text-emerald-700" : "text-slate-500"
+              }`}
+            >
+              <span className="whitespace-nowrap">{item.label}</span>
+              {item.href.endsWith("approvals") && role === "admin" && <ApprovalBadge className="absolute right-2 top-2" />}
+              {item.href.endsWith("reschedules") && <span className="absolute right-2 top-2 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] text-amber-800">2</span>}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { apiRequest, ApiUser } from "@/lib/api";
@@ -31,12 +32,12 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f7f8] px-4 py-10">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.07)] md:grid-cols-[0.85fr_1.15fr]">
-        <aside className="relative hidden overflow-hidden bg-slate-950 p-9 text-white md:block">
+    <main className="min-h-screen bg-[#f5f7f8]">
+      <div className="grid min-h-screen w-full overflow-hidden bg-white md:grid-cols-[0.85fr_1.15fr]">
+        <aside className="relative hidden overflow-hidden bg-slate-950 p-9 text-white md:flex md:flex-col md:justify-center">
           <div className="absolute -bottom-16 -right-24 size-64 rounded-full border-[40px] border-white/[0.04]" />
           <Link href="/" className="relative flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-emerald-500 text-sm font-black">GX</span>
+            <Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={40} height={40} className="size-10 rounded-xl object-contain" />
             <span className="text-sm font-extrabold tracking-tight">GYM XTRAME</span>
           </Link>
           <div className="relative mt-20">
@@ -46,8 +47,8 @@ export default function LoginPage() {
           </div>
           <p className="absolute bottom-8 left-9 text-[10px] text-slate-500">Latihan teratur, progres terukur.</p>
         </aside>
-        <form onSubmit={handleSubmit} className="p-7 sm:p-10">
-          <Link href="/" className="flex items-center gap-2 text-xs font-extrabold text-slate-700 md:hidden"><span className="grid size-8 place-items-center rounded-lg bg-emerald-500 text-[10px] text-white">GX</span> GYM XTRAME</Link>
+        <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-xl flex-col justify-center p-7 sm:p-10">
+          <Link href="/" className="flex items-center gap-2 text-xs font-extrabold text-slate-700 md:hidden"><Image src="/images/extreme-gym-logo.png" alt="Extreme Gym" width={32} height={32} className="size-8 rounded-lg object-contain" /> GYM XTRAME</Link>
           <p className="mt-8 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 md:mt-2">Selamat datang kembali</p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">Masuk ke akun Anda</h2>
           <p className="mt-2 text-xs text-slate-500">Gunakan email dan password terdaftar untuk melanjutkan.</p>
